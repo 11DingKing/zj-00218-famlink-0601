@@ -1,0 +1,21 @@
+{
+  "name": "famlink",
+  "private": true,
+  "version": "1.0.0",
+  "description": "通学服务系统 - 让家长安心的学生通勤管理平台",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm run dev --workspace=server",
+    "dev:client": "npm run dev --workspace=client",
+    "build": "npm run build --workspace=server && npm run build --workspace=client",
+    "start": "npm run start --workspace=server",
+    "init:data": "npm run init:data --workspace=server"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

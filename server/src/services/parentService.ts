@@ -1,0 +1,151 @@
+import { get, all, run } from '../db';
+import dayjs from 'dayjs';
+import { Child, CommuteRecord, Route, Bus, LeaveRequest, BusLocation, Notification } from '../types';
+
+export async function getParentIdByUserId(userId: number): Promise<number | undefined> {
+  const result = await get<{ id: number }>('SELECT id FROM parents WHERE user_id = ?', [userId]);
+  return result?.id;
+}
+
+export async function getChildren(parentId: number): Promise<Child[]> {
+  return all<Child>('SELECT * FROM children WHERE parent_id = ? ORDER BY name', [parentId]);
+}
+
+export async function getChildWithDetails(childId: number, parentId: number): Promise<any | undefined> {
+  return get<any>(
+    `SELECT c.*, s.name as school_name, cl.name as class_name
+     FROM children c
+     JOIN schools s ON c.school_id = s.id
+     JOIN classes cl ON c.class_id = cl.id
+     WHERE c.id = ? AND c.parent_id = ?`,
+    [childId, parentId]
+  );
+}
+
+export async function getChildRoutes(childId: number): Promise<any[]> {
+  return all<any>(
+    `SELECT cr.*, r.name as route_name, r.description as route_description,
+            b.plate_no, b.driver_name, b.driver_phone, s.name as school_name
+     FROM child_routes cr
+     JOIN routes r ON cr.route_id = r.id
+     JOIN buses b ON r.id = b.route_id
+     JOIN schools s ON r.school_id = s.id
+     WHERE cr.child_id = ?`,
+    [childId]
+  );
+}
+
+export async function getTodayCommuteRecords(childId: number, date?: string): Promise<any[]> {
+  const targetDate = date || dayjs().format('YYYY-MM-DD');
+  return all<any>(
+    `SELECT cr.*, r.name as route_name, b.plate_no, b.driver_name
+     FROM commute_records cr
+     JOIN routes r ON cr.route_id = r.id
+     JOIN buses b ON cr.bus_id = b.id
+     WHERE cr.child_id = ? AND cr.date = ?
+     ORDER BY cr.trip_type`,
+    [childId, targetDate]
+  );
+}
+
+export async function getWeekCommuteRecords(childId: number): Promise<any[]> {
+  const startDate = dayjs().subtract(7, 'day').format('YYYY-MM-DD');
+  const endDate = dayjs().format('YYYY-MM-DD');
+  return all<any>(
+    `SELECT cr.*, r.name as route_name
+     FROM commute_records cr
+     JOIN routes r ON cr.route_id = r.id
+     WHERE cr.child_id = ? AND cr.date >= ? AND cr.date <= ?
+     ORDER BY cr.date DESC, cr.trip_type`,
+    [childId, startDate, endDate]
+  );
+}
+
+export async function createLeaveRequest(
+  childId: number,
+  parentId: number,
+  date: string,
+  reason: string,
+  tripType: 'morning' | 'evening' | 'all'
+): Promise<number> {
+  const id = await run(
+    `INSERT INTO leave_requests (child_id, parent_id, date, reason, trip_type, status)
+     VALUES (?, ?, ?, ?, ?, 'approved')`,
+    [childId, parentId, date, reason, tripType]
+  );
+
+  const commuteTripTypes = tripType === 'all' ? ['morning', 'evening'] : [tripType];
+  for (const tt of commuteTripTypes) {
+    const childRoute = await get<any>(
+      'SELECT route_id FROM child_routes WHERE child_id = ? AND trip_type = ?',
+      [childId, tt]
+    );
+    if (childRoute) {
+      const bus = await get<any>('SELECT id FROM buses WHERE route_id = ? LIMIT 1', [childRoute.route_id]);
+      if (bus) {
+        await run(
+          `INSERT OR REPLACE INTO commute_records (child_id, route_id, bus_id, trip_type, status, date, updated_at)
+           VALUES (?, ?, ?, ?, 'leave', ?, CURRENT_TIMESTAMP)`,
+          [childId, childRoute.route_id, bus.id, tt, date]
+        );
+      }
+    }
+  }
+
+  return id;
+}
+
+export async function getLeaveRequests(parentId: number): Promise<LeaveRequest[]> {
+  return all<LeaveRequest>(
+    `SELECT lr.*, c.name as child_name
+     FROM leave_requests lr
+     JOIN children c ON lr.child_id = c.id
+     WHERE lr.parent_id = ?
+     ORDER BY lr.date DESC, lr.created_at DESC`,
+    [parentId]
+  );
+}
+
+export async function getBusLocation(busId: number): Promise<BusLocation | undefined> {
+  return get<BusLocation>(
+    'SELECT * FROM bus_locations WHERE bus_id = ? ORDER BY timestamp DESC LIMIT 1',
+    [busId]
+  );
+}
+
+export async function getNotificationsForParent(parentId: number): Promise<Notification[]> {
+  const children = await getChildren(parentId);
+  if (children.length === 0) return [];
+
+  const childIds = children.map(c => c.id);
+  const placeholders = childIds.map(() => '?').join(',');
+
+  const routes = await all<any>(
+    `SELECT DISTINCT r.id FROM routes r
+     JOIN child_routes cr ON r.id = cr.route_id
+     WHERE cr.child_id IN (${placeholders})`,
+    childIds
+  );
+  const routeIds = routes.map(r => r.id);
+
+  const schoolIds = [...new Set(children.map(c => c.school_id))];
+
+  return all<Notification>(
+    `SELECT n.*, u.name as creator_name
+     FROM notifications n
+     JOIN users u ON n.created_by = u.id
+     WHERE (n.target_role = 'parent' OR n.target_role = 'all')
+     AND (
+       (n.route_ids IS NULL AND n.school_ids IS NULL)
+       OR EXISTS (
+         SELECT 1 FROM json_each(n.route_ids) WHERE value IN (${routeIds.map(() => '?').join(',')})
+       )
+       OR EXISTS (
+         SELECT 1 FROM json_each(n.school_ids) WHERE value IN (${schoolIds.map(() => '?').join(',')})
+       )
+     )
+     ORDER BY n.created_at DESC
+     LIMIT 20`,
+    [...routeIds, ...schoolIds]
+  );
+}
