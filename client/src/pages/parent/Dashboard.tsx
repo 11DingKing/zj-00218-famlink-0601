@@ -1,43 +1,132 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import * as api from '../../api';
-import { useSocket } from '../../context/SocketContext';
-import { Child, CommuteRecord, Notification } from '../../types';
-import StatusBadge from '../../components/StatusBadge';
-import { formatTime, formatDate, formatDateShort, notificationTypeText, notificationTypeColor } from '../../utils/status';
-import dayjs from 'dayjs';
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import * as api from "../../api";
+import { useSocket } from "../../context/SocketContext";
+import { Child, CommuteRecord, Notification } from "../../types";
+import StatusBadge from "../../components/StatusBadge";
+import {
+  formatTime,
+  formatDate,
+  formatDateShort,
+  notificationTypeText,
+  notificationTypeColor,
+} from "../../utils/status";
+import dayjs from "dayjs";
 
 export default function ParentDashboard() {
   const [children, setChildren] = useState<Child[]>([]);
-  const [commuteRecords, setCommuteRecords] = useState<Record<number, CommuteRecord[]>>({});
+  const [commuteRecords, setCommuteRecords] = useState<
+    Record<number, CommuteRecord[]>
+  >({});
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { busLocations } = useSocket();
 
-  const today = dayjs().format('YYYY-MM-DD');
+  const today = dayjs().format("YYYY-MM-DD");
 
   useEffect(() => {
     loadData();
   }, []);
 
   async function loadData() {
+    // #region debug-point H3:loaddata-start
+    fetch("http://127.0.0.1:7777/event", {
+      method: "POST",
+      body: JSON.stringify({
+        sessionId: "parent-auth-crash",
+        runId: "post-fix",
+        hypothesisId: "H3",
+        location: "pages/parent/Dashboard.tsx:24",
+        msg: "[DEBUG] ParentDashboard loadData started",
+        data: { ts: Date.now() },
+        ts: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
+    const totalStartTime = Date.now();
     try {
       const [childrenRes, notificationsRes] = await Promise.all([
         api.getChildren(),
-        api.getParentNotifications()
+        api.getParentNotifications(),
       ]);
       setChildren(childrenRes.children);
       setNotifications(notificationsRes.notifications);
 
       const recordsMap: Record<number, CommuteRecord[]> = {};
-      for (const child of childrenRes.children) {
+      const childCount = childrenRes.children.length;
+      // #region debug-point H3:loaddata-before-loop
+      fetch("http://127.0.0.1:7777/event", {
+        method: "POST",
+        body: JSON.stringify({
+          sessionId: "parent-auth-crash",
+          runId: "post-fix",
+          hypothesisId: "H3",
+          location: "pages/parent/Dashboard.tsx:34",
+          msg: "[DEBUG] ParentDashboard starting parallel requests",
+          data: { childCount, note: "Fixed: using Promise.all for parallel requests" },
+          ts: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+      const commutePromises = childrenRes.children.map(async (child) => {
+        const startTime = Date.now();
         const recordsRes = await api.getTodayCommute(child.id);
-        recordsMap[child.id] = recordsRes.records;
+        // #region debug-point H3:loaddata-each-request
+        fetch("http://127.0.0.1:7777/event", {
+          method: "POST",
+          body: JSON.stringify({
+            sessionId: "parent-auth-crash",
+            runId: "post-fix",
+            hypothesisId: "H3",
+            location: "pages/parent/Dashboard.tsx:36",
+            msg: "[DEBUG] ParentDashboard parallel request completed",
+            data: {
+              childId: child.id,
+              duration: Date.now() - startTime,
+              recordCount: recordsRes.records.length,
+            },
+            ts: Date.now(),
+          }),
+        }).catch(() => {});
+        // #endregion
+        return { childId: child.id, records: recordsRes.records };
+      });
+      const results = await Promise.all(commutePromises);
+      for (const result of results) {
+        recordsMap[result.childId] = result.records;
       }
       setCommuteRecords(recordsMap);
-    } catch (err) {
-      console.error('加载数据失败:', err);
+      // #region debug-point H3:loaddata-success
+      fetch("http://127.0.0.1:7777/event", {
+        method: "POST",
+        body: JSON.stringify({
+          sessionId: "parent-auth-crash",
+          runId: "post-fix",
+          hypothesisId: "H3",
+          location: "pages/parent/Dashboard.tsx:40",
+          msg: "[DEBUG] ParentDashboard loadData success",
+          data: { totalDuration: Date.now() - totalStartTime, childCount },
+          ts: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+    } catch (err: any) {
+      // #region debug-point H3:loaddata-error
+      fetch("http://127.0.0.1:7777/event", {
+        method: "POST",
+        body: JSON.stringify({
+          sessionId: "parent-auth-crash",
+          runId: "post-fix",
+          hypothesisId: "H3",
+          location: "pages/parent/Dashboard.tsx:43",
+          msg: "[DEBUG] ParentDashboard loadData error",
+          data: { error: err?.message, status: err?.response?.status },
+          ts: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+      console.error("加载数据失败:", err);
     } finally {
       setLoading(false);
     }
@@ -75,7 +164,9 @@ export default function ParentDashboard() {
                       <span className="text-xs font-medium px-2 py-0.5 bg-white/50 rounded-full">
                         {notificationTypeText[n.type]}
                       </span>
-                      <span className="text-xs text-gray-500">{formatDateShort(n.created_at)}</span>
+                      <span className="text-xs text-gray-500">
+                        {formatDateShort(n.created_at)}
+                      </span>
                     </div>
                     <p className="font-medium mt-1">{n.title}</p>
                     <p className="text-sm mt-1 opacity-80">{n.content}</p>
@@ -94,8 +185,12 @@ export default function ParentDashboard() {
         <div className="grid gap-4 lg:grid-cols-2">
           {children.map((child) => {
             const records = commuteRecords[child.id] || [];
-            const morningRecord = records.find(r => r.trip_type === 'morning');
-            const eveningRecord = records.find(r => r.trip_type === 'evening');
+            const morningRecord = records.find(
+              (r) => r.trip_type === "morning",
+            );
+            const eveningRecord = records.find(
+              (r) => r.trip_type === "evening",
+            );
 
             return (
               <div
@@ -106,7 +201,7 @@ export default function ParentDashboard() {
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-gradient-to-br from-primary-100 to-primary-200 rounded-2xl flex items-center justify-center text-2xl">
-                      {child.gender === 'male' ? '👦' : '👧'}
+                      {child.gender === "male" ? "👦" : "👧"}
                     </div>
                     <div>
                       <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary-600 transition-colors">
@@ -117,7 +212,9 @@ export default function ParentDashboard() {
                       </p>
                     </div>
                   </div>
-                  <span className="text-primary-500 group-hover:translate-x-1 transition-transform">→</span>
+                  <span className="text-primary-500 group-hover:translate-x-1 transition-transform">
+                    →
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -150,7 +247,9 @@ export default function ParentDashboard() {
                             <p>离校: {formatTime(eveningRecord.leave_time)}</p>
                           )}
                           {eveningRecord.return_home_time && (
-                            <p>到家: {formatTime(eveningRecord.return_home_time)}</p>
+                            <p>
+                              到家: {formatTime(eveningRecord.return_home_time)}
+                            </p>
                           )}
                         </div>
                       </div>

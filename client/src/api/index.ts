@@ -34,7 +34,39 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // #region debug-point H4:interceptor-401
+    fetch("http://127.0.0.1:7777/event", {
+      method: "POST",
+      body: JSON.stringify({
+        sessionId: "parent-auth-crash",
+        runId: "post-fix",
+        hypothesisId: "H4",
+        location: "api/index.ts:36",
+        msg: "[DEBUG] Response interceptor triggered",
+        data: {
+          status: error.response?.status,
+          url: error.config?.url,
+          method: error.config?.method,
+        },
+        ts: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
+    if (error.response?.status === 401 && !error.config?.url?.includes("/auth/login")) {
+      // #region debug-point H4:interceptor-logout
+      fetch("http://127.0.0.1:7777/event", {
+        method: "POST",
+        body: JSON.stringify({
+          sessionId: "parent-auth-crash",
+          runId: "post-fix",
+          hypothesisId: "H4",
+          location: "api/index.ts:38",
+          msg: "[DEBUG] Response interceptor 401, clearing token and redirecting",
+          data: { url: error.config?.url },
+          ts: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       window.location.href = "/login";
