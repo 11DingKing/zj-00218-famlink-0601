@@ -1,10 +1,22 @@
-export type UserRole = 'parent' | 'teacher' | 'dispatcher';
+export type UserRole = "parent" | "teacher" | "dispatcher";
 
-export type CommuteStatus = 'pending' | 'on_bus' | 'arrived' | 'left_school' | 'on_return' | 'returned_home' | 'absent' | 'leave';
+export type CommuteStatus =
+  | "pending"
+  | "on_bus"
+  | "arrived"
+  | "left_school"
+  | "on_return"
+  | "returned_home"
+  | "absent"
+  | "leave";
 
-export type NotificationType = 'delay' | 'suspension' | 'route_change' | 'general';
+export type NotificationType =
+  | "delay"
+  | "suspension"
+  | "route_change"
+  | "general";
 
-export type TripType = 'morning' | 'evening';
+export type TripType = "morning" | "evening";
 
 export interface User {
   id: number;
@@ -53,7 +65,7 @@ export interface Class {
 export interface Child {
   id: number;
   name: string;
-  gender: 'male' | 'female';
+  gender: "male" | "female";
   birth_date: string;
   parent_id: number;
   school_id: number;
@@ -110,8 +122,8 @@ export interface LeaveRequest {
   parent_id: number;
   date: string;
   reason: string;
-  trip_type: 'morning' | 'evening' | 'all';
-  status: 'pending' | 'approved' | 'rejected';
+  trip_type: "morning" | "evening" | "all";
+  status: "pending" | "approved" | "rejected";
   created_at: string;
   updated_at: string;
 }
@@ -123,7 +135,7 @@ export interface Notification {
   type: NotificationType;
   route_ids: number[];
   school_ids: number[];
-  target_role: UserRole | 'all';
+  target_role: UserRole | "all";
   created_by: number;
   created_at: string;
 }
@@ -145,4 +157,43 @@ export interface AuthPayload {
 export interface JwtPayload extends AuthPayload {
   iat: number;
   exp: number;
+}
+
+export interface ArrivalReceipt {
+  id: number;
+  commute_record_id: number;
+  child_id: number;
+  parent_id: number;
+  confirmed_at: string;
+  created_at: string;
+}
+
+export type EmergencyContactStatus = "pending" | "acknowledged" | "resolved";
+
+export interface EmergencyContact {
+  id: number;
+  child_id: number;
+  parent_id: number;
+  commute_record_id: number | null;
+  reason: string;
+  status: EmergencyContactStatus;
+  initiated_at: string;
+  updated_at: string;
+}
+
+export type EmergencyContactLogAction =
+  | "initiated"
+  | "acknowledged"
+  | "resolved"
+  | "noted";
+
+export interface EmergencyContactLog {
+  id: number;
+  emergency_contact_id: number;
+  user_id: number;
+  user_name: string;
+  user_role: UserRole;
+  action: EmergencyContactLogAction;
+  note?: string;
+  created_at: string;
 }

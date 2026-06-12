@@ -1,10 +1,22 @@
-export type UserRole = 'parent' | 'teacher' | 'dispatcher';
+export type UserRole = "parent" | "teacher" | "dispatcher";
 
-export type CommuteStatus = 'pending' | 'on_bus' | 'arrived' | 'left_school' | 'on_return' | 'returned_home' | 'absent' | 'leave';
+export type CommuteStatus =
+  | "pending"
+  | "on_bus"
+  | "arrived"
+  | "left_school"
+  | "on_return"
+  | "returned_home"
+  | "absent"
+  | "leave";
 
-export type NotificationType = 'delay' | 'suspension' | 'route_change' | 'general';
+export type NotificationType =
+  | "delay"
+  | "suspension"
+  | "route_change"
+  | "general";
 
-export type TripType = 'morning' | 'evening';
+export type TripType = "morning" | "evening";
 
 export interface AuthPayload {
   userId: number;
@@ -15,7 +27,7 @@ export interface AuthPayload {
 export interface Child {
   id: number;
   name: string;
-  gender: 'male' | 'female';
+  gender: "male" | "female";
   school_name: string;
   class_name: string;
   student_no: string;
@@ -58,8 +70,8 @@ export interface LeaveRequest {
   parent_id: number;
   date: string;
   reason: string;
-  trip_type: 'morning' | 'evening' | 'all';
-  status: 'pending' | 'approved' | 'rejected';
+  trip_type: "morning" | "evening" | "all";
+  status: "pending" | "approved" | "rejected";
   created_at: string;
 }
 
@@ -68,7 +80,7 @@ export interface Notification {
   title: string;
   content: string;
   type: NotificationType;
-  target_role: UserRole | 'all';
+  target_role: UserRole | "all";
   creator_name: string;
   created_at: string;
 }
@@ -84,7 +96,7 @@ export interface BusLocation {
 export interface ClassStudent {
   id: number;
   name: string;
-  gender: 'male' | 'female';
+  gender: "male" | "female";
   student_no: string;
   morning_status?: CommuteStatus;
   morning_record_id?: number;
@@ -172,4 +184,61 @@ export interface DailySummary {
   pending: number;
   notOnRecord: number;
   date: string;
+}
+
+export interface ArrivalReceipt {
+  id: number;
+  commute_record_id: number;
+  child_id: number;
+  parent_id: number;
+  confirmed_at: string;
+  created_at: string;
+  child_name?: string;
+  student_no?: string;
+  trip_type?: "morning" | "evening";
+  commute_status?: string;
+  parent_name?: string;
+  parent_phone?: string;
+  school_name?: string;
+  class_name?: string;
+}
+
+export type EmergencyContactStatus = "pending" | "acknowledged" | "resolved";
+
+export type EmergencyContactLogAction =
+  | "initiated"
+  | "acknowledged"
+  | "resolved"
+  | "noted";
+
+export interface EmergencyContact {
+  id: number;
+  child_id: number;
+  parent_id: number;
+  commute_record_id: number | null;
+  reason: string;
+  status: EmergencyContactStatus;
+  initiated_at: string;
+  updated_at: string;
+  child_name?: string;
+  student_no?: string;
+  gender?: "male" | "female";
+  school_name?: string;
+  class_name?: string;
+  parent_name?: string;
+  parent_phone?: string;
+  teacher_id?: number;
+  teacher_name?: string;
+  teacher_phone?: string;
+}
+
+export interface EmergencyContactLog {
+  id: number;
+  emergency_contact_id: number;
+  user_id: number;
+  user_name: string;
+  user_role: "parent" | "teacher" | "dispatcher";
+  action: EmergencyContactLogAction;
+  note?: string;
+  created_at: string;
 }
