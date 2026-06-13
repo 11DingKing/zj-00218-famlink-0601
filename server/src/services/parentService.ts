@@ -14,6 +14,43 @@ import {
 } from "../types";
 import { getUserById } from "./authService";
 
+export async function verifyChildOwnership(
+  childId: number,
+  parentId: number,
+): Promise<boolean> {
+  const result = await get<{ id: number }>(
+    "SELECT id FROM children WHERE id = ? AND parent_id = ?",
+    [childId, parentId],
+  );
+  return !!result;
+}
+
+export async function verifyBusAccess(
+  busId: number,
+  parentId: number,
+): Promise<boolean> {
+  const result = await get<{ id: number }>(
+    `SELECT b.id FROM buses b
+     JOIN child_routes cr ON b.route_id = cr.route_id
+     JOIN children c ON cr.child_id = c.id
+     WHERE b.id = ? AND c.parent_id = ?
+     LIMIT 1`,
+    [busId, parentId],
+  );
+  return !!result;
+}
+
+export async function verifyEmergencyContactOwnership(
+  contactId: number,
+  parentId: number,
+): Promise<boolean> {
+  const result = await get<{ id: number }>(
+    "SELECT id FROM emergency_contacts WHERE id = ? AND parent_id = ?",
+    [contactId, parentId],
+  );
+  return !!result;
+}
+
 export async function getParentIdByUserId(
   userId: number,
 ): Promise<number | undefined> {
@@ -45,7 +82,13 @@ export async function getChildWithDetails(
   );
 }
 
-export async function getChildRoutes(childId: number): Promise<any[]> {
+export async function getChildRoutes(
+  childId: number,
+  parentId: number,
+): Promise<any[]> {
+  const hasAccess = await verifyChildOwnership(childId, parentId);
+  if (!hasAccess) return [];
+
   return all<any>(
     `SELECT cr.*, r.name as route_name, r.description as route_description,
             b.plate_no, b.driver_name, b.driver_phone, s.name as school_name
@@ -60,8 +103,12 @@ export async function getChildRoutes(childId: number): Promise<any[]> {
 
 export async function getTodayCommuteRecords(
   childId: number,
+  parentId: number,
   date?: string,
 ): Promise<any[]> {
+  const hasAccess = await verifyChildOwnership(childId, parentId);
+  if (!hasAccess) return [];
+
   const targetDate = date || dayjs().format("YYYY-MM-DD");
   return all<any>(
     `SELECT cr.*, r.name as route_name, b.plate_no, b.driver_name
@@ -74,7 +121,13 @@ export async function getTodayCommuteRecords(
   );
 }
 
-export async function getWeekCommuteRecords(childId: number): Promise<any[]> {
+export async function getWeekCommuteRecords(
+  childId: number,
+  parentId: number,
+): Promise<any[]> {
+  const hasAccess = await verifyChildOwnership(childId, parentId);
+  if (!hasAccess) return [];
+
   const startDate = dayjs().subtract(7, "day").format("YYYY-MM-DD");
   const endDate = dayjs().format("YYYY-MM-DD");
   return all<any>(
@@ -94,6 +147,11 @@ export async function createLeaveRequest(
   reason: string,
   tripType: "morning" | "evening" | "all",
 ): Promise<number> {
+  const hasAccess = await verifyChildOwnership(childId, parentId);
+  if (!hasAccess) {
+    throw new Error("无权为该孩子请假");
+  }
+
   const id = await run(
     `INSERT INTO leave_requests (child_id, parent_id, date, reason, trip_type, status)
      VALUES (?, ?, ?, ?, ?, 'approved')`,
@@ -140,7 +198,13 @@ export async function getLeaveRequests(
 
 export async function getBusLocation(
   busId: number,
+  parentId?: number,
 ): Promise<BusLocation | undefined> {
+  if (parentId !== undefined) {
+    const hasAccess = await verifyBusAccess(busId, parentId);
+    if (!hasAccess) return undefined;
+  }
+
   return get<BusLocation>(
     "SELECT * FROM bus_locations WHERE bus_id = ? ORDER BY timestamp DESC LIMIT 1",
     [busId],
@@ -191,6 +255,11 @@ export async function createArrivalReceipt(
   childId: number,
   parentId: number,
 ): Promise<number> {
+  const hasAccess = await verifyChildOwnership(childId, parentId);
+  if (!hasAccess) {
+    throw new Error("无权为该孩子提交回执");
+  }
+
   return run(
     `INSERT OR IGNORE INTO arrival_receipts (commute_record_id, child_id, parent_id, confirmed_at)
      VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
@@ -200,8 +269,12 @@ export async function createArrivalReceipt(
 
 export async function getArrivalReceiptsByChild(
   childId: number,
+  parentId: number,
   date?: string,
 ): Promise<any[]> {
+  const hasAccess = await verifyChildOwnership(childId, parentId);
+  if (!hasAccess) return [];
+
   const targetDate = date || dayjs().format("YYYY-MM-DD");
   return all<any>(
     `SELECT ar.*, c.name as child_name, cr.trip_type, cr.status as commute_status,
@@ -241,6 +314,11 @@ export async function createEmergencyContact(
   reason: string,
   userId: number,
 ): Promise<{ id: number; log: EmergencyContactLog }> {
+  const hasAccess = await verifyChildOwnership(childId, parentId);
+  if (!hasAccess) {
+    throw new Error("无权为该孩子发起紧急联系");
+  }
+
   const id = await run(
     `INSERT INTO emergency_contacts (child_id, parent_id, commute_record_id, reason, status)
      VALUES (?, ?, ?, ?, 'pending')`,
@@ -283,7 +361,16 @@ export async function getEmergencyContactsByParent(
 
 export async function getEmergencyContactById(
   contactId: number,
+  parentId?: number,
 ): Promise<any | undefined> {
+  if (parentId !== undefined) {
+    const hasAccess = await verifyEmergencyContactOwnership(
+      contactId,
+      parentId,
+    );
+    if (!hasAccess) return undefined;
+  }
+
   return get<any>(
     `SELECT ec.*, c.name as child_name, c.student_no,
             s.name as school_name, cl.name as class_name,
@@ -304,7 +391,16 @@ export async function getEmergencyContactById(
 
 export async function getEmergencyContactLogs(
   contactId: number,
+  parentId?: number,
 ): Promise<EmergencyContactLog[]> {
+  if (parentId !== undefined) {
+    const hasAccess = await verifyEmergencyContactOwnership(
+      contactId,
+      parentId,
+    );
+    if (!hasAccess) return [];
+  }
+
   return all<EmergencyContactLog>(
     "SELECT * FROM emergency_contact_logs WHERE emergency_contact_id = ? ORDER BY created_at ASC",
     [contactId],

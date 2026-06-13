@@ -63,13 +63,31 @@ export default function ParentChildDetail() {
   } = useSocket();
 
   const childId = parseInt(id || "0");
+  const [accessDenied, setAccessDenied] = useState(false);
 
   useEffect(() => {
+    verifyAccess();
+  }, [id]);
+
+  async function verifyAccess() {
+    try {
+      const childrenRes = await api.getChildren();
+      const myChildIds = childrenRes.children.map((c) => c.id);
+      if (!myChildIds.includes(childId)) {
+        setAccessDenied(true);
+      }
+    } catch {
+      setAccessDenied(true);
+    }
+  }
+
+  useEffect(() => {
+    if (accessDenied) return;
     loadData();
     return () => {
       routes.forEach((r) => unsubscribeBus(r.route_id));
     };
-  }, [id, selectedDate]);
+  }, [id, selectedDate, accessDenied]);
 
   useEffect(() => {
     routes.forEach((r) => {
@@ -115,7 +133,11 @@ export default function ParentChildDetail() {
         } catch (e) {}
       }
       setBusLocations(locations);
-    } catch (err) {
+    } catch (err: any) {
+      if (err.response?.status === 403) {
+        setAccessDenied(true);
+        return;
+      }
       console.error("加载数据失败:", err);
     } finally {
       setLoading(false);
@@ -188,6 +210,22 @@ export default function ParentChildDetail() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (accessDenied) {
+    return (
+      <div className="text-center py-12">
+        <div className="text-5xl mb-4">🚫</div>
+        <p className="text-gray-700 font-medium">无权访问该孩子信息</p>
+        <p className="text-sm text-gray-500 mt-1">您只能查看自己孩子的信息</p>
+        <button
+          onClick={() => navigate("/parent")}
+          className="mt-4 text-primary-500 hover:underline"
+        >
+          返回首页
+        </button>
+      </div>
+    );
   }
 
   if (loading) {

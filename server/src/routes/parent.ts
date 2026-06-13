@@ -18,6 +18,9 @@ import {
   getEmergencyContactsByParent,
   getEmergencyContactById,
   getEmergencyContactLogs,
+  verifyChildOwnership,
+  verifyEmergencyContactOwnership,
+  verifyBusAccess,
 } from "../services/parentService";
 import {
   emitArrivalReceipt,
@@ -51,12 +54,17 @@ router.get("/children/:childId", async (req, res) => {
       return;
     }
     const childId = parseInt(req.params.childId);
+    const hasAccess = await verifyChildOwnership(childId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权访问该孩子信息" });
+      return;
+    }
     const child = await getChildWithDetails(childId, parentId);
     if (!child) {
       res.status(404).json({ error: "孩子信息不存在" });
       return;
     }
-    const routes = await getChildRoutes(childId);
+    const routes = await getChildRoutes(childId, parentId);
     res.json({ child, routes });
   } catch (err) {
     console.error("获取孩子详情错误:", err);
@@ -66,9 +74,23 @@ router.get("/children/:childId", async (req, res) => {
 
 router.get("/children/:childId/commute/today", async (req, res) => {
   try {
+    const parentId = await getParentIdByUserId(req.user!.userId);
+    if (!parentId) {
+      res.status(404).json({ error: "家长信息不存在" });
+      return;
+    }
     const childId = parseInt(req.params.childId);
+    const hasAccess = await verifyChildOwnership(childId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权访问该孩子的通勤记录" });
+      return;
+    }
     const { date } = req.query;
-    const records = await getTodayCommuteRecords(childId, date as string);
+    const records = await getTodayCommuteRecords(
+      childId,
+      parentId,
+      date as string,
+    );
     res.json({ records });
   } catch (err) {
     console.error("获取今日通勤记录错误:", err);
@@ -78,8 +100,18 @@ router.get("/children/:childId/commute/today", async (req, res) => {
 
 router.get("/children/:childId/commute/week", async (req, res) => {
   try {
+    const parentId = await getParentIdByUserId(req.user!.userId);
+    if (!parentId) {
+      res.status(404).json({ error: "家长信息不存在" });
+      return;
+    }
     const childId = parseInt(req.params.childId);
-    const records = await getWeekCommuteRecords(childId);
+    const hasAccess = await verifyChildOwnership(childId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权访问该孩子的通勤记录" });
+      return;
+    }
+    const records = await getWeekCommuteRecords(childId, parentId);
     res.json({ records });
   } catch (err) {
     console.error("获取本周通勤记录错误:", err);
@@ -95,6 +127,11 @@ router.post("/children/:childId/leave", async (req, res) => {
       return;
     }
     const childId = parseInt(req.params.childId);
+    const hasAccess = await verifyChildOwnership(childId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权为该孩子请假" });
+      return;
+    }
     const { date, reason, tripType } = req.body;
 
     if (!date || !tripType) {
@@ -133,8 +170,18 @@ router.get("/leaves", async (req, res) => {
 
 router.get("/bus/:busId/location", async (req, res) => {
   try {
+    const parentId = await getParentIdByUserId(req.user!.userId);
+    if (!parentId) {
+      res.status(404).json({ error: "家长信息不存在" });
+      return;
+    }
     const busId = parseInt(req.params.busId);
-    const location = await getBusLocation(busId);
+    const hasAccess = await verifyBusAccess(busId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权查看该车辆位置" });
+      return;
+    }
+    const location = await getBusLocation(busId, parentId);
     res.json({ location });
   } catch (err) {
     console.error("获取车辆位置错误:", err);
@@ -172,6 +219,12 @@ router.post("/commute/:recordId/receipt", async (req, res) => {
       return;
     }
 
+    const hasAccess = await verifyChildOwnership(childId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权为该孩子提交回执" });
+      return;
+    }
+
     await createArrivalReceipt(recordId, childId, parentId);
     const receipt = await getArrivalReceiptByRecord(recordId, parentId);
 
@@ -188,9 +241,23 @@ router.post("/commute/:recordId/receipt", async (req, res) => {
 
 router.get("/children/:childId/receipts", async (req, res) => {
   try {
+    const parentId = await getParentIdByUserId(req.user!.userId);
+    if (!parentId) {
+      res.status(404).json({ error: "家长信息不存在" });
+      return;
+    }
     const childId = parseInt(req.params.childId);
+    const hasAccess = await verifyChildOwnership(childId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权访问该孩子的回执记录" });
+      return;
+    }
     const { date } = req.query;
-    const receipts = await getArrivalReceiptsByChild(childId, date as string);
+    const receipts = await getArrivalReceiptsByChild(
+      childId,
+      parentId,
+      date as string,
+    );
     res.json({ receipts });
   } catch (err) {
     console.error("获取回执记录错误:", err);
@@ -206,6 +273,11 @@ router.post("/children/:childId/emergency", async (req, res) => {
       return;
     }
     const childId = parseInt(req.params.childId);
+    const hasAccess = await verifyChildOwnership(childId, parentId);
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权为该孩子发起紧急联系" });
+      return;
+    }
     const { reason, commuteRecordId } = req.body;
 
     if (!reason || !reason.trim()) {
@@ -251,7 +323,20 @@ router.get("/emergency", async (req, res) => {
 
 router.get("/emergency/:contactId", async (req, res) => {
   try {
+    const parentId = await getParentIdByUserId(req.user!.userId);
+    if (!parentId) {
+      res.status(404).json({ error: "家长信息不存在" });
+      return;
+    }
     const contactId = parseInt(req.params.contactId);
+    const hasAccess = await verifyEmergencyContactOwnership(
+      contactId,
+      parentId,
+    );
+    if (!hasAccess) {
+      res.status(403).json({ error: "无权访问该紧急联系记录" });
+      return;
+    }
     const contact = await getEmergencyContactById(contactId);
     if (!contact) {
       res.status(404).json({ error: "紧急联系不存在" });
