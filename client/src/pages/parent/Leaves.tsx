@@ -77,7 +77,9 @@ export default function ParentLeaves() {
                       {leave.reason || '-'}
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusText[leave.status].color}`}>
+                      <span
+                        className={`px-3 py-1 rounded-full text-sm font-medium ${statusText[leave.status].color}`}
+                      >
                         {statusText[leave.status].text}
                       </span>
                     </td>

@@ -43,10 +43,34 @@ async function initData() {
   console.log('已创建调度员账号: dispatcher / 123456');
 
   const teachers = [
-    { username: 'teacher1', name: '李老师', phone: '13800000001', schoolIdx: 0, className: '一年级(1)班' },
-    { username: 'teacher2', name: '王老师', phone: '13800000002', schoolIdx: 0, className: '二年级(3)班' },
-    { username: 'teacher3', name: '赵老师', phone: '13800000003', schoolIdx: 1, className: '七年级(2)班' },
-    { username: 'teacher4', name: '陈老师', phone: '13800000004', schoolIdx: 2, className: '三年级(1)班' }
+    {
+      username: 'teacher1',
+      name: '李老师',
+      phone: '13800000001',
+      schoolIdx: 0,
+      className: '一年级(1)班'
+    },
+    {
+      username: 'teacher2',
+      name: '王老师',
+      phone: '13800000002',
+      schoolIdx: 0,
+      className: '二年级(3)班'
+    },
+    {
+      username: 'teacher3',
+      name: '赵老师',
+      phone: '13800000003',
+      schoolIdx: 1,
+      className: '七年级(2)班'
+    },
+    {
+      username: 'teacher4',
+      name: '陈老师',
+      phone: '13800000004',
+      schoolIdx: 2,
+      className: '三年级(1)班'
+    }
   ];
 
   const classIds: number[] = [];
@@ -55,10 +79,10 @@ async function initData() {
       'INSERT INTO users (username, password, role, name, phone) VALUES (?, ?, ?, ?, ?)',
       [t.username, password, 'teacher', t.name, t.phone]
     );
-    const teacherId = await run(
-      'INSERT INTO teachers (user_id, school_id) VALUES (?, ?)',
-      [userId, schoolIds[t.schoolIdx]]
-    );
+    const teacherId = await run('INSERT INTO teachers (user_id, school_id) VALUES (?, ?)', [
+      userId,
+      schoolIds[t.schoolIdx]
+    ]);
     const classId = await run(
       'INSERT INTO classes (name, school_id, teacher_id) VALUES (?, ?, ?)',
       [t.className, schoolIds[t.schoolIdx], teacherId]
@@ -77,10 +101,11 @@ async function initData() {
   ];
   const routeIds: number[] = [];
   for (const r of routes) {
-    const id = await run(
-      'INSERT INTO routes (name, school_id, description) VALUES (?, ?, ?)',
-      [r.name, schoolIds[r.schoolIdx], r.description]
-    );
+    const id = await run('INSERT INTO routes (name, school_id, description) VALUES (?, ?, ?)', [
+      r.name,
+      schoolIds[r.schoolIdx],
+      r.description
+    ]);
     routeIds.push(id);
   }
   console.log(`已创建 ${routeIds.length} 条线路`);
@@ -103,7 +128,23 @@ async function initData() {
   }
   console.log(`已创建 ${busIds.length} 辆车`);
 
-  const firstNames = ['明', '华', '芳', '静', '强', '磊', '洋', '敏', '杰', '婷', '伟', '丽', '军', '燕', '勇'];
+  const firstNames = [
+    '明',
+    '华',
+    '芳',
+    '静',
+    '强',
+    '磊',
+    '洋',
+    '敏',
+    '杰',
+    '婷',
+    '伟',
+    '丽',
+    '军',
+    '燕',
+    '勇'
+  ];
   const surnames = ['王', '李', '张', '刘', '陈', '杨', '黄', '赵', '吴', '周'];
 
   function randomName() {
@@ -113,33 +154,63 @@ async function initData() {
   }
 
   const parentData = [
-    { username: 'parent1', name: '张爸爸', phone: '13700000001', children: [
-      { name: '张小明', gender: 'male' as const, classIdx: 0, routeIdx: 0 },
-      { name: '张小红', gender: 'female' as const, classIdx: 2, routeIdx: 2 }
-    ]},
-    { username: 'parent2', name: '李妈妈', phone: '13700000002', children: [
-      { name: '李华', gender: 'male' as const, classIdx: 0, routeIdx: 0 }
-    ]},
-    { username: 'parent3', name: '王爸爸', phone: '13700000003', children: [
-      { name: '王芳', gender: 'female' as const, classIdx: 1, routeIdx: 1 },
-      { name: '王磊', gender: 'male' as const, classIdx: 3, routeIdx: 5 }
-    ]},
-    { username: 'parent4', name: '陈妈妈', phone: '13700000004', children: [
-      { name: '陈静', gender: 'female' as const, classIdx: 0, routeIdx: 0 }
-    ]},
-    { username: 'parent5', name: '刘爸爸', phone: '13700000005', children: [
-      { name: '刘强', gender: 'male' as const, classIdx: 2, routeIdx: 2 }
-    ]},
-    { username: 'parent6', name: '赵妈妈', phone: '13700000006', children: [
-      { name: '赵洋', gender: 'male' as const, classIdx: 1, routeIdx: 1 }
-    ]},
-    { username: 'parent7', name: '黄爸爸', phone: '13700000007', children: [
-      { name: '黄敏', gender: 'female' as const, classIdx: 3, routeIdx: 4 },
-      { name: '黄杰', gender: 'male' as const, classIdx: 3, routeIdx: 4 }
-    ]},
-    { username: 'parent8', name: '周妈妈', phone: '13700000008', children: [
-      { name: '周婷', gender: 'female' as const, classIdx: 2, routeIdx: 3 }
-    ]}
+    {
+      username: 'parent1',
+      name: '张爸爸',
+      phone: '13700000001',
+      children: [
+        { name: '张小明', gender: 'male' as const, classIdx: 0, routeIdx: 0 },
+        { name: '张小红', gender: 'female' as const, classIdx: 2, routeIdx: 2 }
+      ]
+    },
+    {
+      username: 'parent2',
+      name: '李妈妈',
+      phone: '13700000002',
+      children: [{ name: '李华', gender: 'male' as const, classIdx: 0, routeIdx: 0 }]
+    },
+    {
+      username: 'parent3',
+      name: '王爸爸',
+      phone: '13700000003',
+      children: [
+        { name: '王芳', gender: 'female' as const, classIdx: 1, routeIdx: 1 },
+        { name: '王磊', gender: 'male' as const, classIdx: 3, routeIdx: 5 }
+      ]
+    },
+    {
+      username: 'parent4',
+      name: '陈妈妈',
+      phone: '13700000004',
+      children: [{ name: '陈静', gender: 'female' as const, classIdx: 0, routeIdx: 0 }]
+    },
+    {
+      username: 'parent5',
+      name: '刘爸爸',
+      phone: '13700000005',
+      children: [{ name: '刘强', gender: 'male' as const, classIdx: 2, routeIdx: 2 }]
+    },
+    {
+      username: 'parent6',
+      name: '赵妈妈',
+      phone: '13700000006',
+      children: [{ name: '赵洋', gender: 'male' as const, classIdx: 1, routeIdx: 1 }]
+    },
+    {
+      username: 'parent7',
+      name: '黄爸爸',
+      phone: '13700000007',
+      children: [
+        { name: '黄敏', gender: 'female' as const, classIdx: 3, routeIdx: 4 },
+        { name: '黄杰', gender: 'male' as const, classIdx: 3, routeIdx: 4 }
+      ]
+    },
+    {
+      username: 'parent8',
+      name: '周妈妈',
+      phone: '13700000008',
+      children: [{ name: '周婷', gender: 'female' as const, classIdx: 2, routeIdx: 3 }]
+    }
   ];
 
   const childIds: number[] = [];
@@ -155,7 +226,9 @@ async function initData() {
       const schoolIdx = routes[child.routeIdx].schoolIdx;
       const classId = classIds[child.classIdx];
       const studentNo = `S${Date.now()}${Math.floor(Math.random() * 1000)}`;
-      const birthDate = dayjs().subtract(8 + Math.floor(Math.random() * 5), 'year').format('YYYY-MM-DD');
+      const birthDate = dayjs()
+        .subtract(8 + Math.floor(Math.random() * 5), 'year')
+        .format('YYYY-MM-DD');
 
       const childId = await run(
         `INSERT INTO children (name, gender, birth_date, parent_id, school_id, class_id, student_no)
@@ -164,14 +237,16 @@ async function initData() {
       );
       childIds.push(childId);
 
-      await run(
-        'INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)',
-        [childId, routeIds[child.routeIdx], 'morning']
-      );
-      await run(
-        'INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)',
-        [childId, routeIds[child.routeIdx], 'evening']
-      );
+      await run('INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)', [
+        childId,
+        routeIds[child.routeIdx],
+        'morning'
+      ]);
+      await run('INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)', [
+        childId,
+        routeIds[child.routeIdx],
+        'evening'
+      ]);
       console.log(`  - 孩子: ${child.name}, 线路: ${routes[child.routeIdx].name}`);
     }
   }
@@ -208,7 +283,9 @@ async function initData() {
     const schoolIdx = routes[ec.routeIdx].schoolIdx;
     const classId = classIds[ec.classIdx];
     const studentNo = `S${Date.now()}${Math.floor(Math.random() * 1000)}`;
-    const birthDate = dayjs().subtract(8 + Math.floor(Math.random() * 5), 'year').format('YYYY-MM-DD');
+    const birthDate = dayjs()
+      .subtract(8 + Math.floor(Math.random() * 5), 'year')
+      .format('YYYY-MM-DD');
 
     const childId = await run(
       `INSERT INTO children (name, gender, birth_date, parent_id, school_id, class_id, student_no)
@@ -217,19 +294,28 @@ async function initData() {
     );
     childIds.push(childId);
 
-    await run(
-      'INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)',
-      [childId, routeIds[ec.routeIdx], 'morning']
-    );
-    await run(
-      'INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)',
-      [childId, routeIds[ec.routeIdx], 'evening']
-    );
+    await run('INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)', [
+      childId,
+      routeIds[ec.routeIdx],
+      'morning'
+    ]);
+    await run('INSERT INTO child_routes (child_id, route_id, trip_type) VALUES (?, ?, ?)', [
+      childId,
+      routeIds[ec.routeIdx],
+      'evening'
+    ]);
   }
   console.log(`已创建额外 ${extraChildren.length} 个学生`);
 
   const statusesMorning = ['pending', 'on_bus', 'arrived', 'leave', 'absent'] as const;
-  const statusesEvening = ['pending', 'left_school', 'on_return', 'returned_home', 'leave', 'absent'] as const;
+  const statusesEvening = [
+    'pending',
+    'left_school',
+    'on_return',
+    'returned_home',
+    'leave',
+    'absent'
+  ] as const;
 
   for (let dayOffset = 6; dayOffset >= 0; dayOffset--) {
     const date = dayjs().subtract(dayOffset, 'day').format('YYYY-MM-DD');
@@ -239,19 +325,22 @@ async function initData() {
       const childId = childIds[i];
       const childRoutes = await run;
 
-      const childRoute = await import('../db').then(m =>
-        m.get<any>('SELECT * FROM child_routes WHERE child_id = ? AND trip_type = ?', [childId, 'morning'])
+      const childRoute = await import('../db').then((m) =>
+        m.get<any>('SELECT * FROM child_routes WHERE child_id = ? AND trip_type = ?', [
+          childId,
+          'morning'
+        ])
       );
       if (!childRoute) continue;
 
-      const bus = await import('../db').then(m =>
+      const bus = await import('../db').then((m) =>
         m.get<any>('SELECT id FROM buses WHERE route_id = ? LIMIT 1', [childRoute.route_id])
       );
       if (!bus) continue;
 
       const rand = Math.random();
-      let morningStatus: typeof statusesMorning[number];
-      let eveningStatus: typeof statusesEvening[number];
+      let morningStatus: (typeof statusesMorning)[number];
+      let eveningStatus: (typeof statusesEvening)[number];
 
       if (dayOffset === 0) {
         if (i % 7 === 0) {
@@ -284,30 +373,62 @@ async function initData() {
       }
 
       const baseTime = dayjs(date).hour(7).minute(30);
-      const boardTime = morningStatus === 'arrived' || morningStatus === 'on_bus'
-        ? baseTime.add(Math.floor(Math.random() * 30), 'minute').format('YYYY-MM-DD HH:mm:ss')
-        : null;
-      const arriveTime = morningStatus === 'arrived'
-        ? baseTime.add(45 + Math.floor(Math.random() * 30), 'minute').format('YYYY-MM-DD HH:mm:ss')
-        : null;
+      const boardTime =
+        morningStatus === 'arrived' || morningStatus === 'on_bus'
+          ? baseTime.add(Math.floor(Math.random() * 30), 'minute').format('YYYY-MM-DD HH:mm:ss')
+          : null;
+      const arriveTime =
+        morningStatus === 'arrived'
+          ? baseTime
+              .add(45 + Math.floor(Math.random() * 30), 'minute')
+              .format('YYYY-MM-DD HH:mm:ss')
+          : null;
       const eveningStatusAny = eveningStatus as string;
-      const leaveTime = eveningStatusAny === 'on_return' || eveningStatusAny === 'returned_home'
-        ? dayjs(date).hour(16).minute(30).add(Math.floor(Math.random() * 30), 'minute').format('YYYY-MM-DD HH:mm:ss')
-        : null;
-      const returnHomeTime = eveningStatusAny === 'returned_home'
-        ? dayjs(date).hour(17).minute(30).add(Math.floor(Math.random() * 30), 'minute').format('YYYY-MM-DD HH:mm:ss')
-        : null;
+      const leaveTime =
+        eveningStatusAny === 'on_return' || eveningStatusAny === 'returned_home'
+          ? dayjs(date)
+              .hour(16)
+              .minute(30)
+              .add(Math.floor(Math.random() * 30), 'minute')
+              .format('YYYY-MM-DD HH:mm:ss')
+          : null;
+      const returnHomeTime =
+        eveningStatusAny === 'returned_home'
+          ? dayjs(date)
+              .hour(17)
+              .minute(30)
+              .add(Math.floor(Math.random() * 30), 'minute')
+              .format('YYYY-MM-DD HH:mm:ss')
+          : null;
 
       await run(
         `INSERT INTO commute_records (child_id, route_id, bus_id, trip_type, status, date, board_time, arrive_time)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [childId, childRoute.route_id, bus.id, 'morning', morningStatus, date, boardTime, arriveTime]
+        [
+          childId,
+          childRoute.route_id,
+          bus.id,
+          'morning',
+          morningStatus,
+          date,
+          boardTime,
+          arriveTime
+        ]
       );
 
       await run(
         `INSERT INTO commute_records (child_id, route_id, bus_id, trip_type, status, date, leave_time, return_home_time)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [childId, childRoute.route_id, bus.id, 'evening', eveningStatus, date, leaveTime, returnHomeTime]
+        [
+          childId,
+          childRoute.route_id,
+          bus.id,
+          'evening',
+          eveningStatus,
+          date,
+          leaveTime,
+          returnHomeTime
+        ]
       );
     }
     console.log(`已生成 ${date} 的通勤记录`);
@@ -317,12 +438,14 @@ async function initData() {
   const leaveReasons = ['感冒发烧，需要在家休息', '家里有事，请假一天', '去医院复查'];
   for (let i = 0; i < leaveChildIds.length; i++) {
     const childId = leaveChildIds[i];
-    const child = await import('../db').then(m =>
+    const child = await import('../db').then((m) =>
       m.get<any>('SELECT * FROM children WHERE id = ?', [childId])
     );
     if (!child) continue;
 
-    const date = dayjs().subtract(i % 3, 'day').format('YYYY-MM-DD');
+    const date = dayjs()
+      .subtract(i % 3, 'day')
+      .format('YYYY-MM-DD');
     await run(
       `INSERT INTO leave_requests (child_id, parent_id, date, reason, trip_type, status)
        VALUES (?, ?, ?, ?, ?, 'approved')`,
@@ -332,10 +455,30 @@ async function initData() {
   console.log('已创建请假记录');
 
   const notifications = [
-    { title: '【紧急通知】1号线因道路施工晚点30分钟', content: '各位家长您好，因文一路道路施工，1号线预计晚点30分钟，请合理安排时间。', type: 'delay', routeIdx: [0] },
-    { title: '【通知】阳光小学明日运动会停课通知', content: '因学校举办运动会，明日（6月12日）停课一天，请各位家长知悉。', type: 'suspension', schoolIdx: [0] },
-    { title: '【温馨提示】2号线线路调整', content: '自下周一起，2号线将新增"古墩路萍水路口"站点，请各位家长留意。', type: 'route_change', routeIdx: [1] },
-    { title: '【安全提示】雨天乘车注意事项', content: '近日多雨，请提醒孩子带好雨具，上下车注意安全，有序排队。', type: 'general', routeIdx: [0, 1, 2, 3, 4, 5] }
+    {
+      title: '【紧急通知】1号线因道路施工晚点30分钟',
+      content: '各位家长您好，因文一路道路施工，1号线预计晚点30分钟，请合理安排时间。',
+      type: 'delay',
+      routeIdx: [0]
+    },
+    {
+      title: '【通知】阳光小学明日运动会停课通知',
+      content: '因学校举办运动会，明日（6月12日）停课一天，请各位家长知悉。',
+      type: 'suspension',
+      schoolIdx: [0]
+    },
+    {
+      title: '【温馨提示】2号线线路调整',
+      content: '自下周一起，2号线将新增"古墩路萍水路口"站点，请各位家长留意。',
+      type: 'route_change',
+      routeIdx: [1]
+    },
+    {
+      title: '【安全提示】雨天乘车注意事项',
+      content: '近日多雨，请提醒孩子带好雨具，上下车注意安全，有序排队。',
+      type: 'general',
+      routeIdx: [0, 1, 2, 3, 4, 5]
+    }
   ];
 
   for (const n of notifications) {
@@ -346,8 +489,8 @@ async function initData() {
         n.title,
         n.content,
         n.type,
-        JSON.stringify(n.routeIdx?.map(i => routeIds[i]) || []),
-        JSON.stringify(n.schoolIdx?.map(i => schoolIds[i]) || []),
+        JSON.stringify(n.routeIdx?.map((i) => routeIds[i]) || []),
+        JSON.stringify(n.schoolIdx?.map((i) => schoolIds[i]) || []),
         'parent',
         dispatcherUserId
       ]
@@ -356,10 +499,11 @@ async function initData() {
   console.log('已创建通知记录');
 
   for (let i = 0; i < busIds.length; i++) {
-    await run(
-      'INSERT INTO bus_locations (bus_id, latitude, longitude) VALUES (?, ?, ?)',
-      [busIds[i], 30.2741 + (i * 0.01), 120.1551 + (i * 0.01)]
-    );
+    await run('INSERT INTO bus_locations (bus_id, latitude, longitude) VALUES (?, ?, ?)', [
+      busIds[i],
+      30.2741 + i * 0.01,
+      120.1551 + i * 0.01
+    ]);
   }
   console.log('已初始化车辆位置');
 
@@ -374,7 +518,7 @@ async function initData() {
   console.log('  - 调度员可发通知、看系统汇总');
 }
 
-initData().catch(err => {
+initData().catch((err) => {
   console.error('初始化失败:', err);
   process.exit(1);
 });

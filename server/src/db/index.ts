@@ -1,7 +1,7 @@
-import sqlite3 from "sqlite3";
-import { config } from "../config";
-import fs from "fs";
-import path from "path";
+import sqlite3 from 'sqlite3';
+import { config } from '../config';
+import fs from 'fs';
+import path from 'path';
 
 const dbDir = path.dirname(config.dbPath);
 if (!fs.existsSync(dbDir)) {
@@ -10,9 +10,9 @@ if (!fs.existsSync(dbDir)) {
 
 export const db = new sqlite3.Database(config.dbPath, (err) => {
   if (err) {
-    console.error("数据库连接失败:", err.message);
+    console.error('数据库连接失败:', err.message);
   } else {
-    console.log("已连接到 SQLite 数据库");
+    console.log('已连接到 SQLite 数据库');
   }
 });
 
@@ -25,10 +25,7 @@ export function run(sql: string, params: any[] = []): Promise<number> {
   });
 }
 
-export function get<T>(
-  sql: string,
-  params: any[] = [],
-): Promise<T | undefined> {
+export function get<T>(sql: string, params: any[] = []): Promise<T | undefined> {
   return new Promise((resolve, reject) => {
     db.get(sql, params, (err, row) => {
       if (err) reject(err);
@@ -227,11 +224,11 @@ export async function initTables(): Promise<void> {
       FOREIGN KEY (user_id) REFERENCES users(id)
     )`,
     `CREATE INDEX IF NOT EXISTS idx_emergency_status ON emergency_contacts(status)`,
-    `CREATE INDEX IF NOT EXISTS idx_emergency_child ON emergency_contacts(child_id, initiated_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_emergency_child ON emergency_contacts(child_id, initiated_at)`
   ];
 
   for (const sql of statements) {
     await run(sql);
   }
-  console.log("数据库表初始化完成");
+  console.log('数据库表初始化完成');
 }

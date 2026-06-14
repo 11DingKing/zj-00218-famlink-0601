@@ -6,7 +6,9 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "init:data": "ts-node src/scripts/initData.ts"
+    "init:data": "ts-node src/scripts/initData.ts",
+    "lint": "eslint . --ext ts --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint . --ext ts --fix"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

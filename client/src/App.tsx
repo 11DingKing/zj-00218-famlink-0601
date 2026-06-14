@@ -9,7 +9,13 @@ import DispatcherDashboard from './pages/dispatcher/Dashboard';
 import DispatcherNotifications from './pages/dispatcher/Notifications';
 import Layout from './components/Layout';
 
-function PrivateRoute({ children, allowedRoles }: { children: JSX.Element; allowedRoles: string[] }) {
+function PrivateRoute({
+  children,
+  allowedRoles
+}: {
+  children: JSX.Element;
+  allowedRoles: string[];
+}) {
   const { user, isAuthenticated } = useAuth();
 
   if (!isAuthenticated || !user) {
@@ -33,9 +39,16 @@ function App() {
         element={isAuthenticated ? <Navigate to={`/${user?.role}`} replace /> : <Login />}
       />
 
-      <Route path="/" element={
-        isAuthenticated ? <Navigate to={`/${user?.role}`} replace /> : <Navigate to="/login" replace />
-      } />
+      <Route
+        path="/"
+        element={
+          isAuthenticated ? (
+            <Navigate to={`/${user?.role}`} replace />
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
 
       <Route element={<Layout />}>
         <Route

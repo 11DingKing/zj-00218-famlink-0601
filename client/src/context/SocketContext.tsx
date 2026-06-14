@@ -1,17 +1,6 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
-} from "react";
-import { io, Socket } from "socket.io-client";
-import {
-  BusLocation,
-  Notification,
-  ArrivalReceipt,
-  EmergencyContact,
-} from "../types";
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { BusLocation, Notification, ArrivalReceipt, EmergencyContact } from '../types';
 
 interface SocketContextType {
   socket: Socket | null;
@@ -30,55 +19,49 @@ const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
 export function SocketProvider({ children }: { children: ReactNode }) {
   const [socket, setSocket] = useState<Socket | null>(null);
-  const [busLocations, setBusLocations] = useState<Record<number, BusLocation>>(
-    {},
-  );
+  const [busLocations, setBusLocations] = useState<Record<number, BusLocation>>({});
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [arrivalReceipts, setArrivalReceipts] = useState<ArrivalReceipt[]>([]);
-  const [emergencyContacts, setEmergencyContacts] = useState<
-    EmergencyContact[]
-  >([]);
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
 
   useEffect(() => {
     const newSocket = io({
-      path: "/socket.io",
-      transports: ["websocket", "polling"],
+      path: '/socket.io',
+      transports: ['websocket', 'polling']
     });
 
-    newSocket.on("connect", () => {
-      console.log("Socket connected:", newSocket.id);
+    newSocket.on('connect', () => {
+      console.log('Socket connected:', newSocket.id);
     });
 
-    newSocket.on("disconnect", () => {
-      console.log("Socket disconnected");
+    newSocket.on('disconnect', () => {
+      console.log('Socket disconnected');
     });
 
     newSocket.on(
-      "bus:location",
+      'bus:location',
       ({ busId, location }: { busId: number; location: BusLocation }) => {
         setBusLocations((prev) => ({
           ...prev,
-          [busId]: location,
+          [busId]: location
         }));
-      },
+      }
     );
 
-    newSocket.on("notification", (notification: Notification) => {
+    newSocket.on('notification', (notification: Notification) => {
       setNotifications((prev) => [notification, ...prev]);
     });
 
-    newSocket.on("arrival:receipt", (receipt: ArrivalReceipt) => {
+    newSocket.on('arrival:receipt', (receipt: ArrivalReceipt) => {
       setArrivalReceipts((prev) => [receipt, ...prev]);
     });
 
-    newSocket.on("emergency:contact", (contact: EmergencyContact) => {
+    newSocket.on('emergency:contact', (contact: EmergencyContact) => {
       setEmergencyContacts((prev) => [contact, ...prev]);
     });
 
-    newSocket.on("emergency:update", (contact: EmergencyContact) => {
-      setEmergencyContacts((prev) =>
-        prev.map((c) => (c.id === contact.id ? contact : c)),
-      );
+    newSocket.on('emergency:update', (contact: EmergencyContact) => {
+      setEmergencyContacts((prev) => prev.map((c) => (c.id === contact.id ? contact : c)));
     });
 
     setSocket(newSocket);
@@ -90,31 +73,31 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
   function subscribeBus(busId: number) {
     if (socket) {
-      socket.emit("subscribe:bus", busId);
+      socket.emit('subscribe:bus', busId);
     }
   }
 
   function unsubscribeBus(busId: number) {
     if (socket) {
-      socket.emit("unsubscribe:bus", busId);
+      socket.emit('unsubscribe:bus', busId);
     }
   }
 
   function subscribeParent(parentId: number) {
     if (socket) {
-      socket.emit("subscribe:parent", parentId);
+      socket.emit('subscribe:parent', parentId);
     }
   }
 
   function subscribeTeacher(teacherId: number) {
     if (socket) {
-      socket.emit("subscribe:teacher", teacherId);
+      socket.emit('subscribe:teacher', teacherId);
     }
   }
 
   function subscribeDispatcher(dispatcherId: number) {
     if (socket) {
-      socket.emit("subscribe:dispatcher", dispatcherId);
+      socket.emit('subscribe:dispatcher', dispatcherId);
     }
   }
 
@@ -130,7 +113,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         unsubscribeBus,
         subscribeParent,
         subscribeTeacher,
-        subscribeDispatcher,
+        subscribeDispatcher
       }}
     >
       {children}
@@ -141,7 +124,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 export function useSocket() {
   const context = useContext(SocketContext);
   if (context === undefined) {
-    throw new Error("useSocket must be used within a SocketProvider");
+    throw new Error('useSocket must be used within a SocketProvider');
   }
   return context;
 }

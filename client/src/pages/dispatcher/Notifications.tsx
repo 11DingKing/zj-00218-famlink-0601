@@ -70,19 +70,19 @@ export default function DispatcherNotifications() {
   }
 
   function toggleRoute(id: number) {
-    setForm(prev => ({
+    setForm((prev) => ({
       ...prev,
       routeIds: prev.routeIds.includes(id)
-        ? prev.routeIds.filter(r => r !== id)
+        ? prev.routeIds.filter((r) => r !== id)
         : [...prev.routeIds, id]
     }));
   }
 
   function toggleSchool(id: number) {
-    setForm(prev => ({
+    setForm((prev) => ({
       ...prev,
       schoolIds: prev.schoolIds.includes(id)
-        ? prev.schoolIds.filter(s => s !== id)
+        ? prev.schoolIds.filter((s) => s !== id)
         : [...prev.schoolIds, id]
     }));
   }
@@ -130,7 +130,9 @@ export default function DispatcherNotifications() {
               <div key={n.id} className="p-6 hover:bg-gray-50 transition-colors">
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-3">
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium border ${notificationTypeColor[n.type]}`}>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-medium border ${notificationTypeColor[n.type]}`}
+                    >
                       {notificationTypeText[n.type]}
                     </span>
                     <span className="text-xs text-gray-400">{formatDateShort(n.created_at)}</span>
@@ -149,12 +151,12 @@ export default function DispatcherNotifications() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-auto fade-in">
             <h3 className="text-xl font-bold text-gray-900 mb-6">发布新通知</h3>
-            
+
             <div className="space-y-5">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">通知类型</label>
                 <div className="grid grid-cols-4 gap-2">
-                  {(['delay', 'suspension', 'route_change', 'general'] as const).map(type => (
+                  {(['delay', 'suspension', 'route_change', 'general'] as const).map((type) => (
                     <button
                       key={type}
                       onClick={() => setForm({ ...form, type })}
@@ -198,7 +200,7 @@ export default function DispatcherNotifications() {
                   <span className="text-gray-400 font-normal ml-2">(可选，不选则默认为家长)</span>
                 </label>
                 <div className="flex gap-2">
-                  {(['parent', 'teacher', 'all'] as const).map(role => (
+                  {(['parent', 'teacher', 'all'] as const).map((role) => (
                     <button
                       key={role}
                       onClick={() => setForm({ ...form, targetRole: role })}
@@ -217,10 +219,12 @@ export default function DispatcherNotifications() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   选择线路
-                  <span className="text-gray-400 font-normal ml-2">(可选，不选则发送到所有线路)</span>
+                  <span className="text-gray-400 font-normal ml-2">
+                    (可选，不选则发送到所有线路)
+                  </span>
                 </label>
                 <div className="space-y-2 max-h-32 overflow-auto scrollbar-thin">
-                  {routes.map(route => (
+                  {routes.map((route) => (
                     <label
                       key={route.id}
                       className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors ${
@@ -235,7 +239,9 @@ export default function DispatcherNotifications() {
                       />
                       <span className="text-sm">
                         <span className="font-medium">{route.name}</span>
-                        <span className="text-gray-400 ml-2">{route.school_name} · {route.child_count}名学生</span>
+                        <span className="text-gray-400 ml-2">
+                          {route.school_name} · {route.child_count}名学生
+                        </span>
                       </span>
                     </label>
                   ))}
@@ -245,10 +251,12 @@ export default function DispatcherNotifications() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   选择学校
-                  <span className="text-gray-400 font-normal ml-2">(可选，不选则发送到所有学校)</span>
+                  <span className="text-gray-400 font-normal ml-2">
+                    (可选，不选则发送到所有学校)
+                  </span>
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {schools.map(school => (
+                  {schools.map((school) => (
                     <button
                       key={school.id}
                       onClick={() => toggleSchool(school.id)}

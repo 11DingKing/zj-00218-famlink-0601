@@ -79,11 +79,7 @@ export default function Login() {
               />
             </div>
 
-            {error && (
-              <div className="p-3 bg-red-50 text-red-600 text-sm rounded-xl">
-                {error}
-              </div>
-            )}
+            {error && <div className="p-3 bg-red-50 text-red-600 text-sm rounded-xl">{error}</div>}
 
             <button
               type="submit"
@@ -113,9 +109,7 @@ export default function Login() {
           </div>
         </div>
 
-        <p className="text-center text-sm text-gray-400 mt-6">
-          © 2024 FamLink 通学服务系统
-        </p>
+        <p className="text-center text-sm text-gray-400 mt-6">© 2024 FamLink 通学服务系统</p>
       </div>
     </div>
   );

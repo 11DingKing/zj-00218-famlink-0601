@@ -1,0 +1,15 @@
+node_modules
+dist
+build
+data
+*.db
+.git
+.gitignore
+.husky
+.vscode
+.idea
+*.log
+npm-debug.log*
+.DS_Store
+.env
+.env.local

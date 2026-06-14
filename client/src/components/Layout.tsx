@@ -17,15 +17,18 @@ export default function Layout() {
     dispatcher: '调度端'
   };
 
-  const navItems = user?.role === 'parent' ? [
-    { path: '/parent', label: '首页', icon: '🏠' },
-    { path: '/parent/leaves', label: '请假记录', icon: '📝' }
-  ] : user?.role === 'teacher' ? [
-    { path: '/teacher', label: '班级管理', icon: '📚' }
-  ] : [
-    { path: '/dispatcher', label: '数据汇总', icon: '📊' },
-    { path: '/dispatcher/notifications', label: '通知管理', icon: '📢' }
-  ];
+  const navItems =
+    user?.role === 'parent'
+      ? [
+          { path: '/parent', label: '首页', icon: '🏠' },
+          { path: '/parent/leaves', label: '请假记录', icon: '📝' }
+        ]
+      : user?.role === 'teacher'
+        ? [{ path: '/teacher', label: '班级管理', icon: '📚' }]
+        : [
+            { path: '/dispatcher', label: '数据汇总', icon: '📊' },
+            { path: '/dispatcher/notifications', label: '通知管理', icon: '📢' }
+          ];
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
